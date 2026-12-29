@@ -1,32 +1,146 @@
 #!/bin/bash
-# Installs the Ghostty tiling setup on a Mac: Cmd+N grid tiling and
-# double-click to maximise/restore a pane. Needs Ghostty 1.4+ and Homebrew.
+# Sets up tiled terminals in Ghostty on a Mac, from scratch:
+# Cmd+N grid tiling and double-click to maximise/restore a pane.
+#
+#   ./install.sh           install (also installs Ghostty and Hammerspoon if missing)
+#   ./install.sh --check   only report what is missing; changes nothing
+#
+# Needs macOS 13+ and Homebrew. Windows: see the README.
 set -euo pipefail
+
+MIN_MACOS=13
+MIN_GHOSTTY=1.4
+
 here="$(cd "$(dirname "$0")" && pwd)"
 stamp="$(date +%Y%m%d-%H%M%S)"
+check_only=false
+case "${1:-}" in
+  --check) check_only=true ;;
+  "") ;;
+  *) echo "Usage: $0 [--check]"; exit 2 ;;
+esac
 
-if ! ls /Applications/Ghostty.app "$HOME/Applications/Ghostty.app" >/dev/null 2>&1; then
-  echo "Ghostty is not installed. Install it first: brew install --cask ghostty"; exit 1
+ok()   { echo "  ok       $*"; }
+miss() { echo "  missing  $*"; missing=$((missing + 1)); }
+die()  { echo "Error: $*" >&2; exit 1; }
+missing=0
+
+# Prints the path of an installed app, looking in both Applications folders.
+app_path() {
+  local dir
+  for dir in /Applications "$HOME/Applications"; do
+    if [ -d "$dir/$1.app" ]; then echo "$dir/$1.app"; return 0; fi
+  done
+  return 1
+}
+
+app_version() { defaults read "$1/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo 0; }
+
+# True if version $1 is at least version $2.
+at_least() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]; }
+
+# --- Prerequisites ---------------------------------------------------------
+echo "Checking prerequisites:"
+
+if [ "$(uname -s)" != "Darwin" ]; then
+  die "this script is for macOS. On Windows, follow the Windows section of the README."
 fi
 
-if ! ls /Applications/Hammerspoon.app "$HOME/Applications/Hammerspoon.app" >/dev/null 2>&1; then
+macos="$(sw_vers -productVersion)"
+if at_least "$macos" "$MIN_MACOS"; then
+  ok "macOS $macos"
+else
+  die "macOS $macos is too old; Ghostty and Hammerspoon need macOS $MIN_MACOS or later."
+fi
+
+if command -v brew >/dev/null 2>&1; then
+  have_brew=true; ok "Homebrew"
+else
+  have_brew=false; miss "Homebrew (install it from https://brew.sh)"
+fi
+
+if ghostty="$(app_path Ghostty)"; then
+  gv="$(app_version "$ghostty")"
+  if at_least "$gv" "$MIN_GHOSTTY"; then
+    ok "Ghostty $gv"
+  else
+    miss "Ghostty $MIN_GHOSTTY or later (found $gv; update with: brew upgrade --cask ghostty)"
+  fi
+else
+  ghostty=""; miss "Ghostty (will be installed)"
+fi
+
+if hammerspoon="$(app_path Hammerspoon)"; then
+  ok "Hammerspoon $(app_version "$hammerspoon")"
+else
+  hammerspoon=""; miss "Hammerspoon (will be installed)"
+fi
+
+if $check_only; then
+  echo
+  if [ "$missing" -eq 0 ]; then echo "Everything needed is installed."; else echo "$missing item(s) missing."; fi
+  exit 0
+fi
+
+# --- Install the apps ------------------------------------------------------
+# Without admin rights /Applications is read-only; use ~/Applications then.
+cask_args=()
+if [ ! -w /Applications ]; then
   mkdir -p "$HOME/Applications"
-  brew install --cask --appdir="$HOME/Applications" hammerspoon
+  cask_args=(--appdir="$HOME/Applications")
 fi
 
+if [ -z "$ghostty" ] || [ -z "$hammerspoon" ]; then
+  $have_brew || die "Homebrew is needed to install the missing apps. Install it from https://brew.sh and run this again."
+fi
+
+if [ -z "$ghostty" ]; then
+  echo "Installing Ghostty..."
+  brew install --cask ${cask_args[@]+"${cask_args[@]}"} ghostty
+  ghostty="$(app_path Ghostty)" || die "Ghostty did not install."
+fi
+gv="$(app_version "$ghostty")"
+at_least "$gv" "$MIN_GHOSTTY" || die "Ghostty $gv is too old; $MIN_GHOSTTY or later is needed. Run: brew upgrade --cask ghostty"
+
+if [ -z "$hammerspoon" ]; then
+  echo "Installing Hammerspoon..."
+  brew install --cask ${cask_args[@]+"${cask_args[@]}"} hammerspoon
+  app_path Hammerspoon >/dev/null || die "Hammerspoon did not install."
+fi
+
+# --- Copy the config files -------------------------------------------------
+echo "Installing config files:"
+replaced=false
 mkdir -p "$HOME/.config/ghostty" "$HOME/.hammerspoon"
 for pair in "ghostty-config:$HOME/.config/ghostty/config" "hammerspoon-init.lua:$HOME/.hammerspoon/init.lua"; do
   src="$here/${pair%%:*}"; dst="${pair#*:}"
-  if [ -e "$dst" ]; then cp "$dst" "$dst.bak-$stamp"; echo "Backed up $dst"; fi
-  cp "$src" "$dst"; echo "Installed $dst"
+  [ -f "$src" ] || die "$src is missing; run this script from the repo folder."
+  if [ -e "$dst" ] && cmp -s "$src" "$dst"; then
+    echo "  unchanged  $dst"
+    continue
+  fi
+  if [ -e "$dst" ]; then
+    cp "$dst" "$dst.bak-$stamp"
+    echo "  backed up  $dst -> $dst.bak-$stamp"
+    replaced=true
+  fi
+  cp "$src" "$dst"
+  echo "  installed  $dst"
 done
 
 open -a Hammerspoon
+
 cat <<'MSG'
 
-Done. Two manual steps remain (macOS will not let a script do them):
-  1. System Settings > Privacy & Security: give Hammerspoon the
-     Accessibility / "System & App Protection Override" permission (full, not per-app).
-  2. Allow the "Hammerspoon wants to control Ghostty" prompt on first Cmd+N.
-Then press Cmd+Shift+, in Ghostty to reload its config.
+Done. Three manual steps remain (macOS will not let a script do them):
+  1. System Settings > Privacy & Security > Accessibility: switch Hammerspoon on.
+     If macOS offers a full or a per-app choice, pick the full one.
+  2. Open Ghostty and press Cmd+Shift+, to reload its config (or quit and reopen it).
+  3. Press Cmd+N in Ghostty and allow the "Hammerspoon wants to control Ghostty" prompt.
 MSG
+
+if $replaced; then
+  echo
+  echo "Your previous config was replaced; the old file is the .bak-$stamp copy"
+  echo "next to it, so merge back anything you still need."
+fi
