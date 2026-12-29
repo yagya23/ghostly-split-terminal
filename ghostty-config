@@ -1,0 +1,18 @@
+# Copy selected text to the system clipboard (and selection clipboard)
+copy-on-select = clipboard
+# Middle-click (scroll wheel press) pastes from the system clipboard, like iTerm2
+middle-click-action = clipboard-paste
+
+# --- Tiled terminals -------------------------------------------------------
+# New windows fill the screen so splits divide the whole screen.
+maximize = true
+
+# Cmd+N: new terminal as a tile. Hammerspoon (~/.hammerspoon/init.lua) normally
+# handles Cmd+N and picks which pane to split so the layout stays a grid; this
+# line is only the fallback if Hammerspoon is not running.
+keybind = super+n=new_split:auto
+# A real separate window moves to Cmd+Shift+N.
+keybind = super+shift+n=new_window
+
+# Maximise / restore the focused pane (also triggered by double-click helper).
+keybind = super+shift+enter=toggle_split_zoom
