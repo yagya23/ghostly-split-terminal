@@ -23,6 +23,8 @@ Tiled terminals in one window: every new terminal opens as a tile, and the tiles
 | Drag the handle at the top of a pane | Onto another pane, in any window: move it into that grid. Outside: its own window |
 | Option + double-click | Ghostty's normal double-click (select word) |
 
+![Four tiled Ghostty terminals, each with a red close button in its top-left corner](docs/close-buttons.png)
+
 ### Prerequisites
 
 | Needed | Why | How to get it |
