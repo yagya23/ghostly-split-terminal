@@ -17,7 +17,10 @@ Tiled terminals in one window: every new terminal opens as a tile, and the tiles
 | Double-click a pane | Maximise it; double-click again to restore |
 | Cmd+Shift+Enter | Maximise / restore from the keyboard |
 | Cmd+Shift+N | A real separate window |
-| Cmd+W | Close the focused pane |
+| Red button in a pane's top-left corner | Close exactly that pane (shown when a tab has 2 or more panes) |
+| Cmd+W, the window's red button or tab ✕ | Close the focused pane; the tab or window goes with its last pane |
+| Cmd+Shift+W | Close the whole window |
+| Drag the handle at the top of a pane | Onto another pane, in any window: move it into that grid. Outside: its own window |
 | Option + double-click | Ghostty's normal double-click (select word) |
 
 ### Prerequisites
@@ -28,7 +31,7 @@ Tiled terminals in one window: every new terminal opens as a tile, and the tiles
 | [Homebrew](https://brew.sh) | Installs the two apps | See step 1 below |
 | git | Downloads this repo | Comes with Apple's command line tools; macOS offers to install them the first time you run `git` |
 | [Ghostty](https://ghostty.org) 1.4 or later | The terminal; 1.4 is needed for the scripted splits | `install.sh` installs it |
-| [Hammerspoon](https://www.hammerspoon.org) | Handles Cmd+N tiling and double-click, which Ghostty cannot do alone | `install.sh` installs it |
+| [Hammerspoon](https://www.hammerspoon.org) | Handles Cmd+N tiling, double-click and the close buttons, which Ghostty cannot do alone | `install.sh` installs it |
 
 You do not need admin rights: without them the apps go into `~/Applications`.
 
@@ -50,7 +53,7 @@ You do not need admin rights: without them the apps go into `~/Applications`.
    ./install.sh
    ```
 
-   The script checks the prerequisites, installs Ghostty and Hammerspoon if they are missing, and copies the two config files into place. To see what is missing without changing anything, run `./install.sh --check`.
+   The script checks the prerequisites, installs Ghostty and Hammerspoon if they are missing, and copies the three config files into place. To see what is missing without changing anything, run `./install.sh --check`.
 
 3. Give Hammerspoon permission. Open System Settings > Privacy & Security > Accessibility and switch Hammerspoon on. If macOS offers a full or a per-app choice, pick the full one; the per-app option is not enough.
 
@@ -62,11 +65,11 @@ Cmd+N now adds tiles, and double-clicking a tile maximises it.
 
 ### If you already use Ghostty or Hammerspoon
 
-`install.sh` replaces `~/.config/ghostty/config` and `~/.hammerspoon/init.lua`. It first saves the old file next to it as `.bak-<date>-<time>`, so copy back any settings of your own that you still need. Running the script again is safe: files that are already up to date are left alone.
+`install.sh` replaces `~/.config/ghostty/config`, `~/Library/Application Support/com.mitchellh.ghostty/config.ghostty` and `~/.hammerspoon/init.lua`. It first saves the old file next to it as `.bak-<date>-<time>`, so copy back any settings of your own that you still need. Running the script again is safe: files that are already up to date are left alone.
 
 ### Uninstall
 
-Restore the `.bak-*` files (or delete the two config files), then quit Hammerspoon. To remove the apps as well: `brew uninstall --cask hammerspoon ghostty`.
+Restore the `.bak-*` files (or delete the three config files), then quit Hammerspoon. To remove the apps as well: `brew uninstall --cask hammerspoon ghostty`.
 
 ## Windows
 
@@ -109,12 +112,16 @@ Press Ctrl+Alt+N a few times to build the grid.
 
 - `install.sh` — macOS installer: checks prerequisites, installs missing apps, backs up and copies the config files
 - `ghostty-config` -> `~/.config/ghostty/config`
-- `hammerspoon-init.lua` -> `~/.hammerspoon/init.lua` (Cmd+N grid and double-click; Ghostty has no mouse bindings)
+- `ghostty-look-config` -> `~/Library/Application Support/com.mitchellh.ghostty/config.ghostty` (theme, font, transparency, spacing)
+- `hammerspoon-init.lua` -> `~/.hammerspoon/init.lua` (Cmd+N grid, double-click and close buttons; Ghostty has no mouse bindings)
 - `windows-terminal-actions.json` — key bindings to paste into Windows Terminal's settings
 
 ## Notes
 
-- The Mac grid assumes panes were opened with Cmd+N; closing a pane does not rearrange the rest.
+- On the Mac, Cmd+N splits the biggest pane on screen. Closing a pane does not rearrange the rest.
+- The window's red button closes one pane at a time only in the front Ghostty window; on a background window it closes everything.
 - If Hammerspoon is not running, Cmd+N falls back to Ghostty's own automatic split.
-- Ghostty on macOS also reads `~/Library/Application Support/com.mitchellh.ghostty/config.ghostty`. If that file exists and sets the same keys, its values win.
+- Ghostty reads `ghostty-look-config` after `ghostty-config`, so where both set a key, the look file wins.
+- Keep the first number of `window-padding-y` at about 26; it is the strip that holds the close button. Changes to it only affect newly opened terminals.
+- Text uses Monaco, which comes with macOS. Prompt icons (powerlevel10k and similar) need MesloLGS NF: `brew install --cask font-meslo-for-powerlevel10k`.
 - These files are copies. After changing the live config, copy it back here.

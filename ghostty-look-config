@@ -1,0 +1,26 @@
+# Theme, font and window look. Ghostty reads this file after
+# ~/.config/ghostty/config, so where both set a key, this one wins.
+
+# ===== Modern look =====
+theme = Catppuccin Mocha
+font-family = Monaco
+font-family = MesloLGS NF
+font-size = 21
+background-opacity = 0.88
+background-blur = 20
+window-padding-x = 12
+# Top strip (26) leaves room for the red per-pane close button
+window-padding-y = 26,10
+macos-titlebar-style = transparent
+cursor-style = bar
+shell-integration-features = cursor,sudo,title
+
+# ===== Clipboard =====
+# Copy selected text to the system clipboard automatically
+copy-on-select = clipboard
+
+# ===== Tabs =====
+# Open new tabs at the end of the tab bar, so Cmd+1..8 numbering stays stable
+window-new-tab-position = end
+# Restore windows, tabs and their directories after quitting Ghostty
+window-save-state = always

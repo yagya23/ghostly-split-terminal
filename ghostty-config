@@ -16,3 +16,11 @@ keybind = super+shift+n=new_window
 
 # Maximise / restore the focused pane (also triggered by double-click helper).
 keybind = super+shift+enter=toggle_split_zoom
+
+# Always show the handle at the top of each pane. Drag it onto another pane to
+# rearrange or join that grid, or outside the window to pop the pane out.
+drag-handle = always
+
+# Thin strip above each pane's text for its red close button (drawn by
+# Hammerspoon). Only applies to terminals opened after a config reload.
+window-padding-y = 26,2

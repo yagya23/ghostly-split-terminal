@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sets up tiled terminals in Ghostty on a Mac, from scratch:
-# Cmd+N grid tiling and double-click to maximise/restore a pane.
+# Cmd+N grid tiling, double-click to maximise, and a close button per pane.
 #
 #   ./install.sh           install (also installs Ghostty and Hammerspoon if missing)
 #   ./install.sh --check   only report what is missing; changes nothing
@@ -111,8 +111,9 @@ fi
 # --- Copy the config files -------------------------------------------------
 echo "Installing config files:"
 replaced=false
-mkdir -p "$HOME/.config/ghostty" "$HOME/.hammerspoon"
-for pair in "ghostty-config:$HOME/.config/ghostty/config" "hammerspoon-init.lua:$HOME/.hammerspoon/init.lua"; do
+look_dir="$HOME/Library/Application Support/com.mitchellh.ghostty"
+mkdir -p "$HOME/.config/ghostty" "$HOME/.hammerspoon" "$look_dir"
+for pair in "ghostty-config:$HOME/.config/ghostty/config" "ghostty-look-config:$look_dir/config.ghostty" "hammerspoon-init.lua:$HOME/.hammerspoon/init.lua"; do
   src="$here/${pair%%:*}"; dst="${pair#*:}"
   [ -f "$src" ] || die "$src is missing; run this script from the repo folder."
   if [ -e "$dst" ] && cmp -s "$src" "$dst"; then
